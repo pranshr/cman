@@ -2,14 +2,21 @@ import { useEffect, useState } from "react";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 
 
+type PublicImage = {
+    name: string;
+    relativePath: string;
+    absolutePath: string;
+};
+
+
 const Gallery = () => {
 
-    const [images, setImages] = useState<string[]>([]);
+    const [images, setImages] = useState<PublicImage[]>([]);
     const [error, setError] = useState<string | null>(null);
-    const PUBLIC_IMAGES_DIR = "/mnt/D/WebProj/Dad's Work/ywca-new-ex/public/images/";
+    // const PUBLIC_IMAGES_DIR = "/mnt/D/WebProj/Dad's Work/ywca-new-ex/public/images/";
 
     useEffect(() => {
-        invoke<string[]>("list_public_images")
+        invoke<PublicImage[]>("list_public_images")
             .then(setImages)
             .catch(err => setError(String(err)));
     }, []);
@@ -22,31 +29,34 @@ const Gallery = () => {
             {error && <p>{error}</p>}
 
             <div className="gap-6 grid grid-cols-3 m-8">
-                {images.map((filePath) => {
-                    const src = convertFileSrc(`${PUBLIC_IMAGES_DIR}/${filePath}`);
-                    const fileName = filePath.split(/[/\\]/).pop() ?? "image";
+                {images.map((img) => {
+                    const src = convertFileSrc(img.absolutePath);
 
                     return (
                         <div
-                            key={filePath}
-                            className="flex flex-col bg-white/15 shadow-md p-2 rounded-lg transition-all hover:-translate-y-2 duration-50 ease-in-out"
+                            key={img.relativePath}
+                            className="flex flex-col bg-white/15 shadow-md rounded-lg transition-all hover:-translate-y-2 duration-50 ease-in-out"
                         >
                             <img
                                 src={src}
-                                alt={fileName}
-                                className="shadow-xl mb-2 rounded-md w-full object-cover aspect-square"
+                                alt={img.name}
+                                className="shadow-xl rounded-t-lg w-full object-cover aspect-square"
+                                loading="lazy"
+                                decoding="async"
                             />
-                            <div
-                                className="font-medium text-white truncate"
-                                title={fileName}
-                            >
-                                Name
-                            </div>
-                            <div
-                                className="text-white/75 text-xs truncate"
-                                title={fileName}
-                            >
-                                {fileName}
+                            <div className="p-2" >
+                                <div
+                                    className="font-medium text-white truncate"
+                                    title={img.name}
+                                >
+                                    {img.name}
+                                </div>
+                                <div
+                                    className="text-white/75 text-xs truncate"
+                                    title={img.relativePath}
+                                >
+                                    {img.relativePath}
+                                </div>
                             </div>
                         </div>
                     );

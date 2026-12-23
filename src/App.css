@@ -1,1 +1,15 @@
 @import "tailwindcss";
+
+@theme {
+  /* Tangerine Dreams palette */
+  --color-tangerine-50: #FFE6C8;   /* Main light surface / card background */
+  --color-tangerine-100: #FFD29D;  /* Soft hover / drop-zone tint */
+  --color-tangerine-200: #FCB780;  /* Selected backdrop / stripes */
+  --color-tangerine-300: #F78E54;  /* Secondary badge / tag */
+  --color-tangerine-400: #F16428;  /* Hover CTA / secondary highlight */
+  --color-tangerine-500: #EC3F00;  /* Primary signal / active border */
+
+  /* Warm neutrals to anchor contrast */
+  --color-tangerine-paper: #FAF6F1; /* Optional quieter canvas */
+  --color-tangerine-ink: #1C0D08;   /* Text, 2px brutalist borders, offset shadows */
+}

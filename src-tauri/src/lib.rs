@@ -78,31 +78,3 @@ pub fn run() {
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }
-
-// fn list_public_images() -> Result<Vec<String>, String> {
-//     let dir: PathBuf = PathBuf::from(PUBLIC_DIR);
-//     let entries = fs::read_dir(&dir)
-//         .map_err(|e| format!("Failed to read \"{}\"! {e}", dir.display()))?
-//     ;
-//     let mut files: Vec<String> = Vec::new();
-
-//     for entry in entries.flatten() {
-//         let path = entry.path();
-//         if path.is_file() {
-//             let is_path = path
-//                 .extension()
-//                 .and_then(|s| s.to_str())
-//                 .is_some_and(|s| IMAGE_EXTS.contains(&s.to_lowercase().as_str()))
-//             ;
-            
-//             if is_path {
-//                 files.push(path.to_string_lossy().into_owned());
-//             }
-//         }
-//     }
-
-//     files.sort();
-//     Ok(files)
-// }
-
-

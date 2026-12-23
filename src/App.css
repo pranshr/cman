@@ -1,15 +1,23 @@
 @import "tailwindcss";
 
 @theme {
-  /* Tangerine Dreams palette */
-  --color-tangerine-50: #FFE6C8;   /* Main light surface / card background */
-  --color-tangerine-100: #FFD29D;  /* Soft hover / drop-zone tint */
-  --color-tangerine-200: #FCB780;  /* Selected backdrop / stripes */
-  --color-tangerine-300: #F78E54;  /* Secondary badge / tag */
-  --color-tangerine-400: #F16428;  /* Hover CTA / secondary highlight */
-  --color-tangerine-500: #EC3F00;  /* Primary signal / active border */
+  --font-sans: "Stack Sans Text", "Stack Sans", system-ui, sans-serif;
+  --font-display: "Stack Sans Headline", "Stack Sans", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 
-  /* Warm neutrals to anchor contrast */
-  --color-tangerine-paper: #FAF6F1; /* Optional quieter canvas */
-  --color-tangerine-ink: #1C0D08;   /* Text, 2px brutalist borders, offset shadows */
+  --color-tangerine-50: #FFE6C8;
+  --color-tangerine-100: #FFD29D;
+  --color-tangerine-200: #FCB780;
+  --color-tangerine-300: #F78E54;
+  --color-tangerine-400: #F16428;
+  --color-tangerine-500: #EC3F00;
+
+  --color-tangerine-paper: #FAF6F1;
+  --color-tangerine-ink: #1C0D08;
+}
+
+@layer components {
+  .tag-label {
+    @apply inline-flex items-center gap-1 font-mono text-[11px] font-bold leading-none tracking-widest uppercase;
+  }
 }

@@ -13,7 +13,6 @@ const Gallery = () => {
 
     const [images, setImages] = useState<PublicImage[]>([]);
     const [error, setError] = useState<string | null>(null);
-    // const PUBLIC_IMAGES_DIR = "/mnt/D/WebProj/Dad's Work/ywca-new-ex/public/images/";
 
     useEffect(() => {
         invoke<PublicImage[]>("list_public_images")

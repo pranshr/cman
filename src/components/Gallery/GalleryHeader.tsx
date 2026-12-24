@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
 import { ViewMode } from "../../Pages/Gallery";
-import { event } from "@tauri-apps/api";
 
 
 type GalleryHeaderProps = {
@@ -112,7 +111,7 @@ const GalleryHeader = ({
                 )}
             </div>
 
-            <div className="flex flex-1 justify-center items-center gap-4 min-w-0">
+            <div className="flex flex-1 justify-center items-center gap-4 min-w-0 max-w-1/3">
                 <nav className="flex items-center gap-4 whitespace-nowrap">
                     {inlineFolders.map((folder) => (
                         <div className="relative" >

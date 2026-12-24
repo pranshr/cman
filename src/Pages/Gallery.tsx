@@ -63,6 +63,8 @@ const Gallery = () => {
     const [ isRefreshing, setIsRefreshing ] = useState(false);
     const latestRequestId = useRef(0)
 
+    const columnCount = 3;
+
     const folders = useMemo(() => {
         const set = new Set<string>(["Root"]);
         for (const image of images) {
@@ -96,6 +98,14 @@ const Gallery = () => {
             );
         })
     }, [plates, activeFolder, deferredQuery]);
+
+    const ratioColumns = useMemo(() => {
+        const cols: GalleryPlate[][] = Array.from({ length: columnCount }, () => [])
+        visiblePlates.forEach((plate, i) => {
+            cols[i % columnCount].push(plate);
+        });
+        return cols;
+    }, [visiblePlates, columnCount])
 
 
     const fetchImages = useCallback((isManualRefresh = false) => {
@@ -188,18 +198,31 @@ const Gallery = () => {
                         <p className="mb-2 text-tangerine-500 text-xl! tag-label">EMPTY</p>
                         <p className="font-mono font-semibold text-2xl uppercase">No plates in this view</p>
                     </div>
+                ) : ( viewMode === "ratio" ? (
+                    <div className="items-start gap-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                        {ratioColumns.map((colPlates, colIdx) => (
+                            <div key={colIdx} className="flex flex-col gap-6 min-w-0">
+                                {colPlates.map((plate) => {
+                                    const originalIndex = plates.findIndex((p) => p.id === plate.id);
+                                    return (
+                                        <Plate
+                                            key={plate.id}
+                                            viewMode="ratio"
+                                            plate={plate}
+                                            index={originalIndex === -1 ? 0 : originalIndex}
+                                        />
+                                    );
+                                })}
+                            </div>
+                        ))}
+                    </div>
                 ) : (
                     <div className={containerClasses}>
                         {visiblePlates.map((plate, idx) => (
-                            <Plate 
-                                key={plate.id} 
-                                viewMode={viewMode} 
-                                plate={plate} 
-                                index={idx} 
-                            />
+                            <Plate key={plate.id} viewMode={viewMode} plate={plate} index={idx} />
                         ))}
                     </div>
-                )} 
+                ))} 
             </section>
         </section>
     )

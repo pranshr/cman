@@ -1,5 +1,5 @@
 import "./App.css";
-import Gallery from "./components/Gallery";
+import Gallery from "./Pages/Gallery";
 import Sidebar from "./components/Sidebar";
 
 

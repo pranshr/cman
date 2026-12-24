@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { ViewMode, GalleryPlate } from "../../Pages/Gallery";
 
 export type PlateProps = {
@@ -7,6 +8,13 @@ export type PlateProps = {
 }
 
 const Plate = ({ viewMode, plate, index }: PlateProps) => {
+    const [ hasError, setHasError ] = useState(false);
+
+    const imgFallback = (
+        <div className="flex justify-center items-center bg-tangerine-200/40 w-full h-full font-mono font-bold text-[10px] text-tangerine-ink/60 uppercase">
+            NO IMG
+        </div>
+    )
 
     return viewMode === "list" ? (
         <div
@@ -14,16 +22,24 @@ const Plate = ({ viewMode, plate, index }: PlateProps) => {
                 ${index !== 0 ? "border-t-2 border-tangerine-ink" : ""
             }`}
         >
-            <span>
+            <span className="text-tangerine-500 tag-label shrink-0">
                 {plate.indexLabel}
             </span>
-            <img
-                src={plate.src}
-                alt={plate.name}
-                loading="lazy"
-                decoding="async"
-                className="bg-tangerine-200/60 border-2 border-tangerine-ink w-12 h-12 shrink-0"
-            />
+            <div className="bg-tangerine-200/60 border-2 border-tangerine-ink w-12 h-12 overflow-hidden shrink-0">
+                {hasError ? (
+                    imgFallback
+                ) : (
+                    <img
+                        src={plate.src}
+                        alt={plate.name}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setHasError(true)}
+                        className="w-full h-full object-cover"
+                    />
+                )}
+            </div>
+                        
             <div className="flex-1 min-w-0">
                 <div className="font-bold text-sm truncate">{plate.name}</div>
                 <div className="font-mono text-tangerine-ink/75 text-xs truncate">
@@ -46,17 +62,28 @@ const Plate = ({ viewMode, plate, index }: PlateProps) => {
                 <span className="top-0 left-0 z-10 absolute bg-tangerine-500 px-3 py-1.5 border-tangerine-ink border-r-2 border-b-2 text-tangerine-paper tag-label">
                     {plate.indexLabel}
                 </span>
-                <img
-                    src={plate.src}
-                    alt={plate.name}
-                    loading="lazy"
-                    decoding="async"
-                    className={
-                        viewMode === "grid"
-                            ? "aspect-square w-full object-cover"
-                            : "h-auto w-full object-contain"
-                    }
-                />
+                {hasError ? (
+                    <div
+                        className={
+                            viewMode === "grid" ? "aspect-square w-full" : "flex h-48 w-full"
+                        }
+                    >
+                        {imgFallback}
+                    </div>
+                ) : (
+                    <img
+                        src={plate.src}
+                        alt={plate.name}
+                        loading="lazy"
+                        decoding="async"
+                        onError={() => setHasError(true)}
+                        className={
+                            viewMode === "grid"
+                                ? "aspect-square w-full object-cover"
+                                : "h-auto w-full object-contain"
+                        }
+                    />
+                )}
             </div>
             <div className="flex justify-between items-center gap-2 bg-tangerine-50 px-3 py-2.5 border-tangerine-ink border-t-2">
                 <div className="flex-1 min-w-0">

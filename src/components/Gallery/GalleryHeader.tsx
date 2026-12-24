@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { ViewMode } from "../../Pages/Gallery";
+import { event } from "@tauri-apps/api";
 
 
 type GalleryHeaderProps = {
@@ -35,11 +36,13 @@ const GalleryHeader = ({
     const overflowFolders = subFolders.slice(MAX_INLINE_FOLDERS);
     const isOverflowActive = overflowFolders.includes(activeFolder);
     const [isMoreOpen, setIsMoreOpen] = useState(false);
+    const hasActiveFilters = searchQuery.trim().length > 0 || activeFolder !== "All";
+    const dropDownRef = useRef<HTMLDivElement>(null);
 
     const folderTabClass = (isSelected: boolean) =>
-        `inline-flex h-6 shrink-0 items-center border-b-2 pb-0.5 font-mono text-xs font-bold uppercase tracking-wider leading-none transition-colors duration-100 ${isSelected
-            ? "border-tangerine-500 text-tangerine-ink"
-            : "border-transparent text-tangerine-ink/55 hover:text-tangerine-ink"
+        `inline-flex h-6 shrink-0 items-center pb-0.5 font-mono text-xs font-bold uppercase tracking-wider leading-none transition-colors duration-100 ${isSelected
+            ? "text-tangerine-ink"
+            : "text-tangerine-ink/55 hover:text-tangerine-ink"
     }`;
 
     // const filterLinks = ["All", "Root", "Events", "Banners"];
@@ -58,6 +61,31 @@ const GalleryHeader = ({
         },
     ]
 
+
+    useEffect(() => {
+        if (!isMoreOpen) return;
+
+        const handleMouseDown = (event: MouseEvent) => {
+            const target  = event.target as Node | null;
+            if (dropDownRef.current && target && !dropDownRef.current.contains(target)) {
+                setIsMoreOpen(false);
+            }
+        };
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (event.key === "Escape") {
+                setIsMoreOpen(false);
+            }
+        };
+
+        document.addEventListener("mousedown", handleMouseDown);
+        document.addEventListener("keydown", handleKeyDown);
+        return (() => {
+            document.removeEventListener("mousedown", handleMouseDown);
+            document.removeEventListener("keydown", handleKeyDown);
+        });
+    }, [isMoreOpen]);
+
+
     return (
         <div className="items-center grid grid-cols-3 mb-8 py-2 border-tangerine-ink border-b-2">
             <div className="flex items-center gap-2 shrink-0">
@@ -70,24 +98,44 @@ const GalleryHeader = ({
                     onChange={(e) => onSearchChange(e.target.value)}
                     onKeyDown={(e) => { if (e.key === "Escape") onSearchChange("")}}
                 />
+                {hasActiveFilters && (
+                    <button 
+                        type = "button"
+                        onClick={() => {
+                            onSearchChange("");
+                            onFolderChange("All");
+                        }}
+                        className="bg-tangerine-100 hover:bg-tangerine-500 px-2.5 py-1.5 border-2 border-tangerine-ink font-mono font-bold text-[10px] text-tangerine-ink hover:text-tangerine-paper uppercase leading-none transition-colors duration-100 shrink-0"
+                    >
+                        RESET
+                    </button>
+                )}
             </div>
 
             <div className="flex flex-1 justify-center items-center gap-4 min-w-0">
                 <nav className="flex items-center gap-4 whitespace-nowrap">
                     {inlineFolders.map((folder) => (
-                        <button
-                            key={folder}
-                            type="button"
-                            onClick={() => onFolderChange(folder)}
-                            className={folderTabClass(folder === activeFolder)}
-                        >
-                            {folder}
-                        </button>
+                        <div className="relative" >
+                            <button
+                                key={folder}
+                                type="button"
+                                onClick={() => onFolderChange(folder)}
+                                className={folderTabClass(folder === activeFolder)}
+                            >
+                                {folder}
+                            </button>
+                            <div 
+                                className={`bottom-0 left-0 absolute w-full transition-colors duration-100 h-0.5 
+                                    ${folder === activeFolder ? "bg-tangerine-500" : "bg-none"}
+                                `} 
+                            />
+                        </div>
                     ))}
                 </nav>
                 {overflowFolders.length > 0 && (
                     <div className="relative shrink-0">
                         <button
+                            type = "button"
                             onClick={() => setIsMoreOpen(prev => !prev)}
                             className={`border-2 px-2 py-1.5 font-mono text-xs font-bold uppercase leading-none ${isOverflowActive
                                 ? "border-tangerine-ink bg-tangerine-500 text-tangerine-paper shadow-[2px_2px_0px_#1C0D08]"
@@ -101,6 +149,7 @@ const GalleryHeader = ({
                             <div
                                 role="menu"
                                 className="right-0 z-30 absolute bg-tangerine-paper shadow-[4px_4px_0px_#1C0D08] mt-1.5 py-1 border-2 border-tangerine-ink min-w-36 max-h-120 overflow-y-auto"
+                                ref={dropDownRef}
                             >
                                 {overflowFolders.map((folder) => {
                                     const isSelected = folder === activeFolder;

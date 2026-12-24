@@ -1,4 +1,4 @@
-import { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
 import Plate from "../components/Gallery/Plate";
 import GalleryHeader from "../components/Gallery/GalleryHeader";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
@@ -47,8 +47,7 @@ export function getExtensionBadge(name: string): string {
 
 const Gallery = () => {
 
-    const [ viewMode, setViewMode ] = useState<ViewMode>("list");
-
+    const [ viewMode, setViewMode ] = useState<ViewMode>("grid");
     const containerClasses =
         viewMode === "grid" ?   "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" :
         viewMode === "ratio" ?  "columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3" :
@@ -57,10 +56,12 @@ const Gallery = () => {
 
     const [ images, setImages ] = useState<PublicImage[]>([]);
     const [ error, setError ] = useState<string | null>(null);
-    const [ isLoading, setIsLoading ] = useState(true);
+    const [ isLoading, setIsLoading ] = useState(false);
     const [ query, setQuery ] = useState("");
     const [ activeFolder, setActiveFolder ] = useState("All");
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
+    const [ isRefreshing, setIsRefreshing ] = useState(false);
+    const latestRequestId = useRef(0)
 
     const folders = useMemo(() => {
         const set = new Set<string>(["Root"]);
@@ -97,27 +98,39 @@ const Gallery = () => {
     }, [plates, activeFolder, deferredQuery]);
 
 
-    useEffect(() => {
-        let active = true;
+    const fetchImages = useCallback((isManualRefresh = false) => {
+        const requestId = ++latestRequestId.current;
+
+        if (isManualRefresh) {
+            setIsRefreshing(true);
+        } else {
+            setIsLoading(true);
+        }
 
         invoke<PublicImage[]>("list_public_images")
             .then((result) => {
-                if (active) return;
+                if (requestId !== latestRequestId.current) return;
                 setImages(result);
                 setError(null);
             })
             .catch((err) => {
-                if (active) return;
-                setError(err)
+                if (requestId !== latestRequestId.current) return;
+                setError(String(err))
             })
             .finally(() => {
-                if (active) setIsLoading(false);
+                if (requestId === latestRequestId.current) {
+                    setIsLoading(false);
+                    setIsRefreshing(false);
+                }
             })
-
-        return () => {
-            active = false;
-        }
     }, []);
+
+    const onRefresh = () => fetchImages(true)
+
+
+    useEffect(() => {
+        fetchImages(false)
+    }, [fetchImages]);
 
 
     return (
@@ -125,10 +138,24 @@ const Gallery = () => {
             {/* Masthead */}
             <header className="mx-auto pb-4 border-tangerine-ink border-b-2 max-w-6xl" >
                 <div className="flex justify-between items-center mb-1" >
-                    <span className="text-tangerine-500 tag-label">[DIR] public/images</span>
-                    <span className="bg-tangerine-300 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-0.5 border-2 border-tangerine-ink font-mono font-bold text-[11px] text-tangerine-paper uppercase">
-                        {visiblePlates.length} Plates
+                    <span className="text-tangerine-500 tag-label">
+                        [DIR] public/images{(activeFolder === "All" || activeFolder === "Root") ? "" : "/" + activeFolder}
                     </span>
+                    
+                    <div className="flex items-center gap-2" >
+                        <button
+                            type="button"
+                            onClick={onRefresh}
+                            disabled={isRefreshing || isLoading}
+                            aria-label="Refresh public images"
+                            className="bg-tangerine-paper disabled:opacity-50 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-0.5 border-2 border-tangerine-ink font-mono font-bold text-[11px] text-tangerine-ink uppercase transition-transform hover:-translate-x-0.5 hover:-translate-y-0.5 duration-100"
+                        >
+                            {isRefreshing ? "SYNC..." : "REFRESH"}
+                        </button>
+                        <span className="bg-tangerine-300 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-0.5 border-2 border-tangerine-ink font-mono font-bold text-[11px] text-tangerine-paper uppercase">
+                            {isLoading ? "Loading..." : `${visiblePlates.length} Plates`} 
+                        </span>
+                    </div>
                 </div>
                 <h1 className="font-display font-semibold text-5xl">
                     Public Folder Gallery
@@ -156,7 +183,7 @@ const Gallery = () => {
 
             {/* Items */}
             <section>
-                {plates.length === 0 ? (
+                {visiblePlates.length === 0 ? (
                     <div className="bg-tangerine-100 p-10 border-2 border-tangerine-ink text-center">
                         <p className="mb-2 text-tangerine-500 text-xl! tag-label">EMPTY</p>
                         <p className="font-mono font-semibold text-2xl uppercase">No plates in this view</p>
@@ -174,7 +201,6 @@ const Gallery = () => {
                     </div>
                 )} 
             </section>
-
         </section>
     )
 

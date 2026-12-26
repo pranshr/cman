@@ -347,7 +347,7 @@ const Gallery = () => {
             />
 
             {/* Items */}
-            <section>
+            <section className="mx-auto max-w-6xl" >
                 {visiblePlates.length === 0 ? (
                     <div className="bg-tangerine-100 p-10 border-2 border-tangerine-ink text-center">
                         <p className="mb-2 text-tangerine-500 text-xl! tag-label">EMPTY</p>

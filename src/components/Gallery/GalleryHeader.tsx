@@ -209,7 +209,7 @@ const GalleryHeader = ({
         
 
     return (
-        <div className="items-center grid grid-cols-3 mb-8 py-2 border-tangerine-ink border-b-2">
+        <div className="items-center grid grid-cols-3 mx-auto mb-8 py-2 border-tangerine-ink border-b-2 max-w-6xl">
             <div className="flex items-center gap-2 shrink-0">
                 <span className="tag-label">[FIND]</span>
                 <input

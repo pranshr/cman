@@ -12,7 +12,7 @@ struct PublicImage {
 }
 
 
-const PUBLIC_DIR: &str = r"/mnt/D/WebProj/Dad's Work/ywca-new-ex/public/images";
+const PUBLIC_DIR: &str= r"/mnt/D/WebProj/Dad's Work/ywca-new-ex/public/images";
 const IMAGE_EXTS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "gif", "svg"];
 
 fn collect_images(root: &Path, curr: &Path, out: &mut Vec<PublicImage>) -> Result<(), String> {

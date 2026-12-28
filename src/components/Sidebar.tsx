@@ -41,7 +41,7 @@ const Sidebar = ({
                         type="button"
                         onClick={onToggleCollapse}
                         title={isCollapsed ? PROJECT_NAME : undefined}
-                        className="flex justify-center items-center bg-tangerine-500 border-2 border-tangerine-ink w-11 h-11 font-mono font-bold text-tangerine-paper text-sm tracking-wider shrink-0"
+                        className="flex justify-center items-center bg-tangerine-500 border-2 border-tangerine-ink w-11 h-11 font-mono font-bold text-tangerine-paper text-sm tracking-wider hover:cursor-pointer shrink-0"
                     >
                         {monogram}
                     </button>
@@ -80,9 +80,9 @@ const Sidebar = ({
             </div>
 
             {/* Workspaces List */}
-            <nav className="flex flex-col flex-1 min-h-0 overflow-y-auto" aria-label="Workspaces">
+            <nav className="flex flex-col flex-1 px-2.5 min-h-0 overflow-y-auto" aria-label="Workspaces">
                 {!isCollapsed && (
-                    <div className="px-3.5 py-2 text-tangerine-ink/50 tag-label">
+                    <div className="px-1.5 py-1.5 text-tangerine-ink/50 tag-label">
                         [NAV] Workspaces
                     </div>
                 )}
@@ -92,16 +92,16 @@ const Sidebar = ({
                         const idx = String(index + 1);
 
                         return (
-                            <li key={path} className="border-tangerine-ink border-b">
+                            <li key={path} className="border-tangerine-ink border-b-2">
                                 <div
                                     title={isCollapsed ? `${idx} — ${label}` : undefined}
                                     className={`flex hover:bg-tangerine-100/60 w-full items-center bg-tangerine-50 text-tangerine-ink ${isCollapsed
                                             ? "justify-center py-3"
-                                            : "gap-2 px-4 py-3 text-left"
+                                            : "gap-2 px-1.5 py-3 text-left"
                                         }`}
                                 >
                                     {/* Swap this span for an icon component later */}
-                                    <span className="font-mono font-bold text-tangerine-500 text-xs shrink-0">
+                                    <span className="font-mono font-semibold text-tangerine-500 text-xs shrink-0">
                                         [ {idx} ]
                                     </span>
                                     {!isCollapsed && (

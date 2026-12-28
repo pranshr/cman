@@ -2,6 +2,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import Plate from "../components/Gallery/Plate";
 import GalleryHeader from "../components/Gallery/GalleryHeader";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
+import { UseMultiClickCopy } from "../hooks/useMultiClickCopy";
 
 
 
@@ -27,7 +28,7 @@ export type FolderScope =
     | { kind: "all" }
     | { kind: "root" }
     | { kind: "prefix", path: string }  // normalised path
-;
+    ;
 
 export type FolderEntry = {
     name: string,   // name of folder - eg: about
@@ -65,25 +66,28 @@ export function getExtensionBadge(name: string): string {
 
 const Gallery = () => {
 
-    const [ viewMode, setViewMode ] = useState<ViewMode>("grid");
+    const [viewMode, setViewMode] = useState<ViewMode>("grid");
     const containerClasses =
-        viewMode === "grid" ?   "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" :
-        viewMode === "ratio" ?  "columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3" :
-        "border-2 border-tangerine-ink bg-tangerine-50"
-    ;
+        viewMode === "grid" ? "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" :
+            viewMode === "ratio" ? "columns-1 gap-6 space-y-6 sm:columns-2 lg:columns-3" :
+                "border-2 border-tangerine-ink bg-tangerine-50"
+        ;
 
-    const [ images, setImages ] = useState<PublicImage[]>([]);
-    const [ error, setError ] = useState<string | null>(null);
-    const [ isLoading, setIsLoading ] = useState(false);
-    const [ query, setQuery ] = useState("");
+    const [images, setImages] = useState<PublicImage[]>([]);
+    const [error, setError] = useState<string | null>(null);
+    const [isLoading, setIsLoading] = useState(false);
+    const [query, setQuery] = useState("");
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-    const [ isRefreshing, setIsRefreshing ] = useState(false);
-    const [ folderScope, setFolderScope ] = useState<FolderScope>({ kind: "all" });
+    const [isRefreshing, setIsRefreshing] = useState(false);
+    const [folderScope, setFolderScope] = useState<FolderScope>({ kind: "all" });
+    const [altOverrides, setAltOverrides] = useState<Record<string, string>>({});
+    const { feedback, getFeedbackFor, copyFileName, triggerPathCopy } = UseMultiClickCopy();
+    const altOverridesRef = useRef<Record<string, string>>({});
     const latestRequestId = useRef(0);
 
     const columnCount = 3;
 
-    
+
     const plates = useMemo<GalleryPlate[]>(() =>
         images.map((img, idx) => ({
             id: img.relativePath,
@@ -94,7 +98,7 @@ const Gallery = () => {
             folder: getFolderSegment(img.relativePath),
             src: convertFileSrc(img.absolutePath),
         })
-    ), [images]);
+        ), [images]);
 
     const plateIndexById = useMemo(() => {
         const map = new Map<string, number>();
@@ -231,13 +235,52 @@ const Gallery = () => {
 
     const onResetFilters = useCallback(() => {
         setQuery("");
-        setFolderScope({kind: "all"});
+        setFolderScope({ kind: "all" });
     }, [])
+
+    const buildPublicUrl = useCallback((relativePath: string) => {
+        const normalized = normalizeRelativePath(relativePath);
+        return normalized ? `/images/${normalized}` : "/images";
+    }, []);
+
+    const handleCopyName = useCallback(
+        (plate: GalleryPlate) => {
+            void copyFileName(plate.id, plate.name);
+        },
+        [copyFileName]
+    );
+
+    const handleCopyPath = useCallback(
+        (plate: GalleryPlate) => {
+            const normalized = normalizeRelativePath(plate.relativePath);
+            void triggerPathCopy({
+                key: plate.id,
+                relativePath: normalized,
+                publicUrl: buildPublicUrl(plate.relativePath),
+                alt: altOverridesRef.current[plate.id] ?? "",
+            });
+        },
+        [triggerPathCopy, buildPublicUrl]
+    );
+
+    const plateProps = useCallback(
+        (plate: GalleryPlate) => ({
+            feedback: feedback?.key === plate.id ? feedback : null,
+            onCopyName: handleCopyName,
+            onCopyPath: handleCopyPath,
+        }),
+        [feedback, handleCopyName, handleCopyPath]
+    );
+
 
 
     useEffect(() => {
         fetchImages(false)
     }, [fetchImages]);
+
+    useEffect(() => {
+        altOverridesRef.current = altOverrides;
+    }, [altOverrides]);
 
     useEffect(() => {
         if (folderScope.kind === "all") return;
@@ -273,10 +316,10 @@ const Gallery = () => {
             {/* Masthead */}
             <header className="mx-auto pb-4 border-tangerine-ink border-b-2 max-w-6xl" >
                 <div className="flex justify-between items-center gap-4 mb-1" >
-                    <nav 
-                        aria-label="Folder breadcrumbs" 
+                    <nav
+                        aria-label="Folder breadcrumbs"
                         className="flex flex-wrap items-center gap-1 font-mono text-tangerine-500 text-xs tag-label"
-                    >   
+                    >
                         <span>[DIR]</span>
                         <button
                             type="button"
@@ -301,7 +344,7 @@ const Gallery = () => {
                             </span>
                         ))}
                     </nav>
-                    
+
                     <div className="flex items-center gap-2" >
                         <button
                             type="button"
@@ -313,7 +356,7 @@ const Gallery = () => {
                             {isRefreshing ? "SYNC..." : "REFRESH"}
                         </button>
                         <span className="bg-tangerine-300 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-0.5 border-2 border-tangerine-ink font-mono font-bold text-[11px] text-tangerine-paper uppercase">
-                            {isLoading ? "Loading..." : `${visiblePlates.length} Plates`} 
+                            {isLoading ? "Loading..." : `${visiblePlates.length} Plates`}
                         </span>
                     </div>
                 </div>
@@ -329,13 +372,13 @@ const Gallery = () => {
             )}
 
             {/* Options Bar */}
-            <GalleryHeader 
-                currentViewMode={viewMode} 
-                setViewMode={setViewMode} 
-                
+            <GalleryHeader
+                currentViewMode={viewMode}
+                setViewMode={setViewMode}
+
                 searchQuery={query}
                 onSearchChange={setQuery}
-                
+
                 folderScope={folderScope}
                 onFolderScopeChange={setFolderScope}
                 hasRootFiles={folderIndex.hasRootFiles}
@@ -365,6 +408,7 @@ const Gallery = () => {
                                             viewMode="ratio"
                                             plate={plate}
                                             index={originalIndex}
+                                            {...plateProps(plate)}
                                         />
                                     );
                                 })}
@@ -374,7 +418,13 @@ const Gallery = () => {
                 ) : (
                     <div className={containerClasses}>
                         {visiblePlates.map((plate, idx) => (
-                            <Plate key={plate.id} viewMode={viewMode} plate={plate} index={idx} />
+                            <Plate
+                                key={plate.id}
+                                viewMode={viewMode}
+                                plate={plate}
+                                index={idx}
+                                {...plateProps(plate)}
+                            />
                         ))}
                     </div>
                 )}

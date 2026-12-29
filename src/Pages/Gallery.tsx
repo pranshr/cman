@@ -339,10 +339,24 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
     const onInspectPlateStack = useCallback((plate: GalleryPlate) => {
         setInspectedId(plate.id);
         setInspectorVariant("stack");
-        // Intentionally does not touch the sidebar
+        if (isSidebarCollapsed) onToggleSidebar();
     }, []);
 
     const galleryPaddingClass = inspectedPlate && inspectorVariant === "dock" ? "relative pr-95" : "";
+
+    const inspectedIndex = useMemo(
+        () => (inspectedId ? visiblePlates.findIndex((p) => p.id === inspectedId) : -1),
+        [visiblePlates, inspectedId]
+    );
+
+    const handleStepInspector = useCallback(
+        (direction: -1 | 1) => {
+            if (inspectedIndex === -1) return;
+            const nextPlate = visiblePlates[inspectedIndex + direction];
+            if (nextPlate) setInspectedId(nextPlate.id);
+        },
+        [inspectedIndex, visiblePlates]
+    );
 
 
     return (
@@ -484,6 +498,9 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
                 onCopyName={handleCopyName}
                 onCopyPath={handleCopyPath}
                 onClose={handleCloseInspector}
+                hasPrev={inspectedIndex > 0}
+                hasNext={inspectedIndex !== -1 && inspectedIndex < visiblePlates.length - 1}
+                onStep={handleStepInspector}
             />
         </section>
     );

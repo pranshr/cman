@@ -42,6 +42,10 @@ const Plate = memo(({
         onCopyPath?.(plate);
     };
 
+    const handleStopDoubleClick = (e: MouseEvent<HTMLButtonElement>) => {
+        e.stopPropagation();
+    };
+
     const handleInspectClick = (e: MouseEvent<HTMLElement>) => {
         e.stopPropagation();
         if (!onInspect) return;
@@ -97,6 +101,7 @@ const Plate = memo(({
                     <button
                         type="button"
                         onClick={handleNameClick}
+                        onDoubleClick={handleStopDoubleClick}
                         className="font-mono font-bold text-sm text-left hover:underline truncate cursor-pointer select-none"
                         title={plate.name}
                     >
@@ -105,6 +110,7 @@ const Plate = memo(({
                     <button
                         type="button"
                         onClick={handlePathClick}
+                        onDoubleClick={handleStopDoubleClick}
                         className="font-mono text-tangerine-ink/75 hover:text-tangerine-ink text-xs text-left truncate cursor-pointer select-none"
                         title={plate.relativePath}
                     >
@@ -158,6 +164,7 @@ const Plate = memo(({
                     <button
                         type="button"
                         onClick={handleNameClick}
+                        onDoubleClick={handleStopDoubleClick}
                         className="font-mono font-bold text-left hover:underline truncate cursor-pointer select-none"
                         title={plate.name}
                     >
@@ -167,6 +174,7 @@ const Plate = memo(({
                     <button
                         type="button"
                         onClick={handlePathClick}
+                        onDoubleClick={handleStopDoubleClick}
                         className="font-mono text-tangerine-500 text-xs text-left hover:underline truncate cursor-pointer select-none"
                         title={plate.relativePath}
                     >

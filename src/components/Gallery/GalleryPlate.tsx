@@ -10,10 +10,15 @@ export type PlateProps = {
     feedback?: CopyFeedback | null;
     onCopyName?: (plate: GalleryPlate) => void;
     onCopyPath?: (plate: GalleryPlate) => void;
+    onInspect?: (plate: GalleryPlate) => void;
 };
 
 
-const Plate = memo(({ viewMode, plate, index, feedback, onCopyName, onCopyPath }: PlateProps) => {
+const Plate = memo(({ 
+
+    viewMode, plate, index, feedback, onCopyName, onCopyPath, onInspect 
+    
+}: PlateProps) => {
     
     const [hasError, setHasError] = useState(false);
     const nameLabel = feedback?.source === "name" ? feedback.badge : plate.name;
@@ -40,6 +45,7 @@ const Plate = memo(({ viewMode, plate, index, feedback, onCopyName, onCopyPath }
     if (viewMode === "list") {
         return (
             <div
+                onClick={() => onInspect?.(plate)}
                 className={`flex items-center gap-4 px-3 py-2 ${index !== 0 ? "border-t-2 border-tangerine-ink" : ""
                     }`}
             >
@@ -88,6 +94,7 @@ const Plate = memo(({ viewMode, plate, index, feedback, onCopyName, onCopyPath }
 
     return (
         <article
+            onClick={() => onInspect?.(plate)}
             className={`flex flex-col border-2 border-tangerine-ink bg-tangerine-50 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[4px_4px_0px_#1C0D08] ${viewMode === "ratio" ? "mb-6 break-inside-avoid" : ""
                 }`}
         >

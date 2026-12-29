@@ -1,10 +1,15 @@
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
-import Plate from "../components/Gallery/Plate";
+import Plate from "../components/Gallery/GalleryPlate";
 import GalleryHeader from "../components/Gallery/GalleryHeader";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { UseMultiClickCopy } from "../hooks/useMultiClickCopy";
+import PlateInspector from "../components/Gallery/GalleryPlateInspector";
 
 
+export type GalleryProps = {
+    isSidebarCollapsed: boolean;
+    onToggleSidebar: () => void;
+}
 
 export type ViewMode = "grid" | "ratio" | "list";
 
@@ -64,7 +69,7 @@ export function getExtensionBadge(name: string): string {
 
 
 
-const Gallery = () => {
+const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
 
     const [viewMode, setViewMode] = useState<ViewMode>("grid");
     const containerClasses =
@@ -73,17 +78,18 @@ const Gallery = () => {
                 "border-2 border-tangerine-ink bg-tangerine-50"
         ;
 
-    const [images, setImages] = useState<PublicImage[]>([]);
-    const [error, setError] = useState<string | null>(null);
-    const [isLoading, setIsLoading] = useState(false);
-    const [query, setQuery] = useState("");
+    const [ images, setImages ] = useState<PublicImage[]>([]);
+    const [ error, setError ] = useState<string | null>(null);
+    const [ isLoading, setIsLoading ] = useState(false);
+    const [ query, setQuery ] = useState("");
     const deferredQuery = useDeferredValue(query.trim().toLowerCase());
-    const [isRefreshing, setIsRefreshing] = useState(false);
-    const [folderScope, setFolderScope] = useState<FolderScope>({ kind: "all" });
-    const [altOverrides, setAltOverrides] = useState<Record<string, string>>({});
-    const { feedback, getFeedbackFor, copyFileName, triggerPathCopy } = UseMultiClickCopy();
+    const [ isRefreshing, setIsRefreshing ] = useState(false);
+    const [ folderScope, setFolderScope ] = useState<FolderScope>({ kind: "all" });
+    const [ altOverrides, setAltOverrides ] = useState<Record<string, string>>({});
+    const { feedback, copyFileName, triggerPathCopy } = UseMultiClickCopy();
     const altOverridesRef = useRef<Record<string, string>>({});
     const latestRequestId = useRef(0);
+    const [ inspectedId, setInspectedId ] = useState<string | null>();
 
     const columnCount = 3;
 
@@ -273,7 +279,6 @@ const Gallery = () => {
     );
 
 
-
     useEffect(() => {
         fetchImages(false)
     }, [fetchImages]);
@@ -308,11 +313,36 @@ const Gallery = () => {
         setFolderScope({ kind: "all" });
     }, [folderIndex, folderScope]);
 
+    const inspectedPlate = useMemo(
+        () => (inspectedId ? (plates.find((p) => p.id === inspectedId) ?? null) : null),
+        [inspectedId, plates]
+    );
 
+    const handleCloseInspector = useCallback(() => {
+        setInspectedId(null);
+        if (isSidebarCollapsed) onToggleSidebar();
+    }, [isSidebarCollapsed, onToggleSidebar])
+
+    const onInspectPlate = (plate: GalleryPlate) => {
+        if (inspectedId) {
+            if (inspectedId === plate.id) {
+                handleCloseInspector();
+            } else {
+                setInspectedId(plate.id);
+            }
+            
+        } else {
+            if (!isSidebarCollapsed) onToggleSidebar();
+            setInspectedId(plate.id);
+        }
+    }
 
 
     return (
-        <section className="bg-tangerine-paper p-6 min-h-screen text-tangerine-ink">
+        <section
+            className={`bg-tangerine-paper p-6 min-h-screen text-tangerine-ink transition-[padding] duration-150 ${inspectedPlate ? "pr-95" : ""
+                }`}
+        >
             {/* Masthead */}
             <header className="mx-auto pb-4 border-tangerine-ink border-b-2 max-w-6xl" >
                 <div className="flex justify-between items-center gap-4 mb-1" >
@@ -408,6 +438,7 @@ const Gallery = () => {
                                             viewMode="ratio"
                                             plate={plate}
                                             index={originalIndex}
+                                            onInspect={onInspectPlate}
                                             {...plateProps(plate)}
                                         />
                                     );
@@ -423,12 +454,27 @@ const Gallery = () => {
                                 viewMode={viewMode}
                                 plate={plate}
                                 index={idx}
+                                onInspect={onInspectPlate}
                                 {...plateProps(plate)}
                             />
                         ))}
                     </div>
                 )}
             </section>
+
+            <PlateInspector
+                plate={inspectedPlate}
+                publicUrl={inspectedPlate ? buildPublicUrl(inspectedPlate.relativePath) : ""}
+                altText={inspectedPlate ? altOverrides[inspectedPlate.id] ?? "" : ""}
+                onAltTextChange={(nextAlt) => {
+                    if (!inspectedPlate) return;
+                    setAltOverrides((prev) => ({ ...prev, [inspectedPlate.id]: nextAlt }));
+                }}
+                feedback={inspectedPlate && feedback?.key === inspectedPlate.id ? feedback : null}
+                onCopyName={handleCopyName}
+                onCopyPath={handleCopyPath}
+                onClose={handleCloseInspector}
+            />
         </section>
     );
 };

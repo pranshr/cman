@@ -21,7 +21,10 @@ function App() {
         onToggleCollapse={toggleCollapse}
       />
       <main className="flex-1 min-w-0">
-        <Gallery />
+        <Gallery 
+          isSidebarCollapsed={isCollapsed}
+          onToggleSidebar={toggleCollapse}
+        />
       </main>
     </div>
   );

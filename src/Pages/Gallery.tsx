@@ -3,7 +3,7 @@ import Plate from "../components/Gallery/GalleryPlate";
 import GalleryHeader from "../components/Gallery/GalleryHeader";
 import { convertFileSrc, invoke } from "@tauri-apps/api/core";
 import { UseMultiClickCopy } from "../hooks/useMultiClickCopy";
-import PlateInspector from "../components/Gallery/GalleryPlateInspector";
+import PlateInspector, { type InspectorVariant } from "../components/Gallery/GalleryPlateInspector";
 
 
 export type GalleryProps = {
@@ -90,9 +90,10 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
     const altOverridesRef = useRef<Record<string, string>>({});
     const latestRequestId = useRef(0);
     const [ inspectedId, setInspectedId ] = useState<string | null>();
+    const [inspectorVariant, setInspectorVariant] = useState<InspectorVariant>("dock");
 
     const columnCount = 3;
-
+    
 
     const plates = useMemo<GalleryPlate[]>(() =>
         images.map((img, idx) => ({
@@ -320,28 +321,33 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
 
     const handleCloseInspector = useCallback(() => {
         setInspectedId(null);
-        if (isSidebarCollapsed) onToggleSidebar();
-    }, [isSidebarCollapsed, onToggleSidebar])
+        if (isSidebarCollapsed && inspectorVariant === "dock") onToggleSidebar();
+    }, [isSidebarCollapsed, onToggleSidebar, inspectorVariant]);
 
-    const onInspectPlate = (plate: GalleryPlate) => {
-        if (inspectedId) {
-            if (inspectedId === plate.id) {
-                handleCloseInspector();
-            } else {
-                setInspectedId(plate.id);
+    const onInspectPlate = useCallback((plate: GalleryPlate) => {
+        setInspectorVariant("dock");
+        setInspectedId((prev) => {
+            if (prev === plate.id && inspectorVariant === "dock") {
+                if (isSidebarCollapsed) onToggleSidebar();
+                return null;
             }
-            
-        } else {
             if (!isSidebarCollapsed) onToggleSidebar();
-            setInspectedId(plate.id);
-        }
-    }
+            return plate.id;
+        });
+    }, [inspectorVariant, isSidebarCollapsed, onToggleSidebar]);
+
+    const onInspectPlateStack = useCallback((plate: GalleryPlate) => {
+        setInspectedId(plate.id);
+        setInspectorVariant("stack");
+        // Intentionally does not touch the sidebar
+    }, []);
+
+    const galleryPaddingClass = inspectedPlate && inspectorVariant === "dock" ? "relative pr-95" : "";
 
 
     return (
         <section
-            className={`bg-tangerine-paper p-6 min-h-screen text-tangerine-ink transition-[padding] duration-150 ${inspectedPlate ? "pr-95" : ""
-                }`}
+            className={`bg-tangerine-paper p-6 min-h-screen text-tangerine-ink transition-[padding] duration-150 ${galleryPaddingClass}`}
         >
             {/* Masthead */}
             <header className="mx-auto pb-4 border-tangerine-ink border-b-2 max-w-6xl" >
@@ -439,6 +445,7 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
                                             plate={plate}
                                             index={originalIndex}
                                             onInspect={onInspectPlate}
+                                            onInspectStack={onInspectPlateStack}
                                             {...plateProps(plate)}
                                         />
                                     );
@@ -455,6 +462,7 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
                                 plate={plate}
                                 index={idx}
                                 onInspect={onInspectPlate}
+                                onInspectStack={onInspectPlateStack}
                                 {...plateProps(plate)}
                             />
                         ))}
@@ -464,6 +472,8 @@ const Gallery = ({ isSidebarCollapsed, onToggleSidebar }: GalleryProps) => {
 
             <PlateInspector
                 plate={inspectedPlate}
+                variant={inspectorVariant}
+                onVariantChange={setInspectorVariant}
                 publicUrl={inspectedPlate ? buildPublicUrl(inspectedPlate.relativePath) : ""}
                 altText={inspectedPlate ? altOverrides[inspectedPlate.id] ?? "" : ""}
                 onAltTextChange={(nextAlt) => {

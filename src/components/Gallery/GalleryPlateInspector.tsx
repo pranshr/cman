@@ -1,9 +1,14 @@
 import { useEffect } from "react";
 import { CopyFeedback } from "../../hooks/useMultiClickCopy";
-import { GalleryPlate } from "../../Pages/Gallery"
+import { GalleryPlate } from "../../Pages/Gallery";
+
+
+export type InspectorVariant = "dock" | "stack";
 
 export type PlateInspectorProps = {
     plate: GalleryPlate | null;
+    variant: InspectorVariant;
+    onVariantChange: (next: InspectorVariant) => void;
     publicUrl: string;
     altText: string;
     onAltTextChange: (nextAlt: string) => void;
@@ -11,8 +16,7 @@ export type PlateInspectorProps = {
     onCopyName: (plate: GalleryPlate) => void;
     onCopyPath: (plate: GalleryPlate) => void;
     onClose: () => void;
-}
-
+};
 
 function escapeHtmlAttr(value: string): string {
     return value
@@ -22,9 +26,11 @@ function escapeHtmlAttr(value: string): string {
         .replace(/>/g, "&gt;");
 }
 
-
 const PlateInspector = ({
+    
     plate,
+    variant,
+    onVariantChange,
     publicUrl,
     altText,
     onAltTextChange,
@@ -32,18 +38,8 @@ const PlateInspector = ({
     onCopyName,
     onCopyPath,
     onClose,
+
 }: PlateInspectorProps) => {
-    
-    useEffect(() => {
-        if (!plate) return;
-        const onKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") onClose();
-        }
-        window.addEventListener('keydown', onKeyDown);
-        return window.removeEventListener('keydown', onKeyDown);
-
-    }, [plate, onClose]);
-
     useEffect(() => {
         if (!plate) return;
         const onKeyDown = (e: KeyboardEvent) => {
@@ -52,44 +48,88 @@ const PlateInspector = ({
         window.addEventListener("keydown", onKeyDown);
         return () => window.removeEventListener("keydown", onKeyDown);
     }, [plate, onClose]);
-    
 
-    if (!plate) return;
+    if (!plate) return null;
+
     const imgSnippet = `<img src="${escapeHtmlAttr(publicUrl)}" alt="${escapeHtmlAttr(altText)}" />`;
+    const asideClasses = variant === "stack"
+        ? "fixed inset-y-0 right-0 z-40 flex h-screen w-[calc(100%-calc(var(--spacing)*65))] max-w-6xl flex-col overflow-hidden p-6 border-tangerine-ink bg-tangerine-50 font-mono text-xs text-tangerine-ink"
+        : "fixed top-0 right-0 z-30 flex h-screen w-89 max-w-full flex-col border-l-2 border-tangerine-ink bg-tangerine-50 font-mono text-xs text-tangerine-ink"
+    ;
+
+
 
     return (
-        <aside
-            aria-label="Plate inspector"
-            className="top-0 right-0 z-40 fixed flex flex-col bg-tangerine-50 border-tangerine-ink border-l-2 w-89 max-w-full h-screen font-mono text-tangerine-ink text-xs"
-        >
-            <div className="flex justify-between items-center gap-2 px-4 py-3 border-tangerine-ink border-b-2">
+        <aside aria-label="Plate inspector" className={asideClasses}>
+            <div 
+                className={`flex justify-between items-center gap-2 border-tangerine-ink border-b-2
+                    ${variant === "stack" ? "py-4" : "p-5"}
+                `}
+            >
                 <div className="min-w-0">
-                    <div className="text-[10px] text-tangerine-500 tag-label">
+                    <div className="text-tangerine-500 text-xs tag-label">
                         PLATE {plate.indexLabel}
                     </div>
                     <h2 className="font-bold text-sm truncate" title={plate.name}>
                         {plate.name}
                     </h2>
                 </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    className="bg-tangerine-paper hover:bg-tangerine-500 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-1 border-2 border-tangerine-ink font-bold text-[11px] hover:text-tangerine-paper uppercase shrink-0"
-                >
-                    Close
-                </button>
+
+                <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex bg-tangerine-paper border-2 border-tangerine-ink">
+                        <button
+                            type="button"
+                            onClick={() => onVariantChange("dock")}
+                            className={`px-2 py-1 font-bold text-[10px] uppercase ${variant === "dock"
+                                ? "bg-tangerine-ink text-tangerine-paper"
+                                : "text-tangerine-ink hover:bg-tangerine-100"
+                            }`}
+                        >
+                            Dock
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => onVariantChange("stack")}
+                            className={`border-l-2 border-tangerine-ink px-2 py-1 font-bold text-[10px] uppercase ${variant === "stack"
+                                    ? "bg-tangerine-ink text-tangerine-paper"
+                                    : "text-tangerine-ink hover:bg-tangerine-100"
+                                }`}
+                        >
+                            Stack
+                        </button>
+                    </div>
+
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="bg-tangerine-paper hover:bg-tangerine-500 shadow-[2px_2px_0px_#1C0D08] px-2.5 py-1 border-2 border-tangerine-ink font-bold text-[11px] hover:text-tangerine-paper uppercase"
+                    >
+                        Close
+                    </button>
+                </div>
             </div>
 
-            <div className="flex flex-col flex-1 justify-between space-y-4 p-4 overflow-y-auto">
-                <div className="bg-tangerine-100 border-2 border-tangerine-ink h-full">
+            <div
+                className={`min-h-0 flex-1 overflow-y-auto ${variant === "stack"
+                    ? "mx-auto grid h-full w-full max-w-6xl py-5 grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+                    : "flex flex-col justify-between p-4 space-y-4"
+                }`}
+            >
+                <div className="flex justify-center items-center bg-tangerine-100 p-3 border-2 border-tangerine-ink min-h-64">
                     <img
+                        key={`${plate.id}-${variant}`}
                         src={plate.src}
                         alt={altText || plate.name}
-                        className="w-full max-h-64 object-contain"
+                        decoding="async"
+                        className={
+                            variant === "stack"
+                                ? "max-h-[70vh] w-full object-contain"
+                                : "max-h-64 w-full object-contain"
+                        }
                     />
                 </div>
 
-                <div className="space-y-4 overflow-y-auto shrink-0" >
+                <div className="space-y-4">
                     <dl className="space-y-1.5 bg-tangerine-paper p-3 border-2 border-tangerine-ink text-[11px]">
                         <div className="flex justify-between gap-2">
                             <dt className="text-tangerine-ink/70 uppercase">Folder</dt>
@@ -99,7 +139,7 @@ const PlateInspector = ({
                             <dt className="text-tangerine-ink/70 uppercase">Format</dt>
                             <dd className="font-bold">{plate.ext}</dd>
                         </div>
-                        <div className="pt-4">
+                        <div className="pt-2">
                             <dt className="text-tangerine-ink/70 uppercase">Relative Path</dt>
                             <dd className="mt-0.5 font-bold break-all">{plate.relativePath}</dd>
                         </div>
@@ -147,9 +187,8 @@ const PlateInspector = ({
                     </div>
                 </div>
             </div>
-        </aside>    
-    )
-
-}
+        </aside>
+    );
+};
 
 export default PlateInspector;

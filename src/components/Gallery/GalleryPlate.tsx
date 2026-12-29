@@ -1,4 +1,4 @@
-import { memo, useState, MouseEvent } from "react";
+import { memo, useState, MouseEvent, useRef } from "react";
 import type { ViewMode, GalleryPlate } from "../../Pages/Gallery";
 import type { CopyFeedback } from "../../hooks/useMultiClickCopy";
 
@@ -11,18 +11,20 @@ export type PlateProps = {
     onCopyName?: (plate: GalleryPlate) => void;
     onCopyPath?: (plate: GalleryPlate) => void;
     onInspect?: (plate: GalleryPlate) => void;
+    onInspectStack?: (plate: GalleryPlate) => void;
 };
 
 
-const Plate = memo(({ 
+const Plate = memo(({
 
-    viewMode, plate, index, feedback, onCopyName, onCopyPath, onInspect 
-    
+    viewMode, plate, index, feedback, onCopyName, onCopyPath, onInspect, onInspectStack
+
 }: PlateProps) => {
-    
     const [hasError, setHasError] = useState(false);
     const nameLabel = feedback?.source === "name" ? feedback.badge : plate.name;
     const pathLabel = feedback?.source === "path" ? feedback.badge : plate.relativePath;
+    const singleClickDebounceTime = 220;
+    const clickTimerRef = useRef<number | null>(null);
 
     const imgFallback = (
         <div className="flex justify-center items-center bg-tangerine-200/40 w-full h-full font-mono font-bold text-[10px] text-tangerine-ink/60 uppercase">
@@ -40,14 +42,38 @@ const Plate = memo(({
         onCopyPath?.(plate);
     };
 
+    const handleInspectClick = (e: MouseEvent<HTMLElement>) => {
+        e.stopPropagation();
+        if (!onInspect) return;
+
+        if (clickTimerRef.current !== null) {
+            window.clearTimeout(clickTimerRef.current);
+        }
+        clickTimerRef.current = window.setTimeout(() => {
+            clickTimerRef.current = null;
+            onInspect?.(plate);
+        }, singleClickDebounceTime);
+    };
+
+    const handleInspectDoubleClick = (e: MouseEvent<HTMLElement>) => {
+        console.log("double-click");
+        e.stopPropagation();
+        if (clickTimerRef.current !== null) {
+            window.clearTimeout(clickTimerRef.current);
+            clickTimerRef.current = null;
+        }
+        onInspectStack?.(plate);
+    };
 
 
     if (viewMode === "list") {
         return (
             <div
-                onClick={() => onInspect?.(plate)}
-                className={`flex items-center gap-4 px-3 py-2 ${index !== 0 ? "border-t-2 border-tangerine-ink" : ""
-                    }`}
+                onClick={handleInspectClick}
+                onDoubleClick={handleInspectDoubleClick}
+                className={`flex items-center gap-4 px-3 py-2 
+                    ${index !== 0 ? "border-t-2 border-tangerine-ink" : ""
+                }`}
             >
                 <span className="text-tangerine-500 tag-label shrink-0">
                     {plate.indexLabel}
@@ -94,9 +120,11 @@ const Plate = memo(({
 
     return (
         <article
-            onClick={() => onInspect?.(plate)}
-            className={`flex flex-col border-2 border-tangerine-ink bg-tangerine-50 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[4px_4px_0px_#1C0D08] ${viewMode === "ratio" ? "mb-6 break-inside-avoid" : ""
-                }`}
+            onClick={handleInspectClick}
+            onDoubleClick={handleInspectDoubleClick}
+            className={`flex flex-col border-2 border-tangerine-ink bg-tangerine-50 hover:-translate-x-1 hover:-translate-y-1 hover:shadow-[4px_4px_0px_#1C0D08] 
+                {viewMode === "ratio" ? "mb-6 break-inside-avoid" : ""
+            }`}
         >
             <div className="relative bg-tangerine-100">
                 <span className="top-0 left-0 z-10 absolute bg-tangerine-500 px-3 py-1.5 border-tangerine-ink border-r-2 border-b-2 text-tangerine-paper tag-label">
